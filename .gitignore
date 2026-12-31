@@ -1,0 +1,12 @@
+# private: never upload
+tmdb-key.txt
+*.private.md
+# fetched or built: film data and posters belong to TMDB, so everyone fetches their own
+cache/
+site/titles.json
+site/known.json
+site/about.json
+site/p/
+.venv/
+__pycache__/
+.DS_Store
