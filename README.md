@@ -58,3 +58,7 @@ Then open http://localhost:8793. This copy keeps ratings only until you reload t
 ## Credits
 
 Film data and images come from TMDB. Streaming availability comes from JustWatch, through TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Neither the data nor the posters are included here. If you use the API, follow [TMDB's terms](https://www.themoviedb.org/api-terms-of-use), which cover commercial use and use with AI.
+
+## Licence
+
+[MIT](LICENSE) for the code. It does not cover film data or posters fetched from TMDB.
