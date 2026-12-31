@@ -10,3 +10,7 @@ site/p/
 .venv/
 __pycache__/
 .DS_Store
+web/public/
+web/node_modules/
+web/.vercel/
+.env*

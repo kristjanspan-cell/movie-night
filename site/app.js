@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id), main = $('main'), nav = $('nav'), toast = $('toast');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const VERDICTS = [[5, 'Loved it'], [4, 'Liked it'], [3, 'It was fine'], [2, 'Not for me'], [1, 'Wish we had skipped it']];
+const extras = place => window.claude?.extras?.(place) || '';       // only the Vercel version has these
 const REASONS = ['Story', 'Pace', 'Actors', 'Mood', 'Ending', 'Length'];
 const NEVER = {
   horror: ['Horror', t => has(t, 'Horror')], animation: ['Animation', t => has(t, 'Animation')],
@@ -61,13 +62,14 @@ function write(path, how, data, undo) {
   };
   return queue[path] = (queue[path] || Promise.resolve()).then(run);
 }
-const saveSettings = patch => { const old = settings; settings = {...settings, ...patch}; stale = true; return write('settings/main', 'set', settings, () => settings = old); };
+const saveSettings = patch => { const old = settings; settings = {...settings, ...patch}; stale = true; // send only what changed, so two phones do not undo each other. A film to rate is an object, so that one goes whole.
+  return old && !patch.pending ? write('settings/main', 'update', patch, () => settings = old) : write('settings/main', 'set', settings, () => settings = old); };
 const saveRating = (t, patch) => {
   const row = {a: 0, b: 0, at: Date.now(), ...ratings.get(t.id), ...clean(title(t.id) || t), ...patch};
   const old = ratings.get(t.id);
   delete row.f_; delete row.v_;
   ratings.set(t.id, row); stale = true;
-  return write('ratings/' + t.id, 'set', clone(row), () => old ? ratings.set(t.id, old) : ratings.delete(t.id));
+  return write('ratings/' + t.id, old ? 'update' : 'set', old ? patch : clone(row), () => old ? ratings.set(t.id, old) : ratings.delete(t.id));
 };
 const clone = r => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'f_' && k !== 'v_'));
 
@@ -128,7 +130,7 @@ const SCREENS = {
     return `<h1>Movie night</h1><p style="font-size:18px">Suggestions that suit you both, from the services you pay for.</p>
       <label>Your name<input id="nameA" maxlength="20" autocomplete="off" value="${esc(n.a)}"></label>
       <label>Your partner’s name<input id="nameB" maxlength="20" autocomplete="off" value="${esc(n.b)}"></label>
-      <h2>Which services do you have?</h2><div class="chips">${press(about.services.map(s => [s, s]), n.services, 'setupService')}</div>
+      ${extras('setup')}<h2>Which services do you have?</h2><div class="chips">${press(about.services.map(s => [s, s]), n.services, 'setupService')}</div>
       <p class="soft small">Voyo is not here, because its titles are missing from the film database.</p>
       ${btn('Continue', 'setupDone', '', 'class="go"')}`;
   },
@@ -194,6 +196,7 @@ const SCREENS = {
       <h2 style="margin-top:8px">Never suggest</h2><div class="chips">${press(Object.entries(NEVER).map(([k, [label]]) => [k, label]), settings.never || [], 'never')}</div>
       ${hidden.size ? `<div class="row"><span class="soft">${hidden.size} hidden ${hidden.size === 1 ? 'title' : 'titles'}</span>${btn('Bring them back', 'unhide')}</div>` : ''}
       <div class="row"><h2>Names and services</h2>${btn('Change', 'setup')}</div>
+      ${extras('us')}
       <p class="small soft">${titles.length} titles streaming in Slovenia, updated ${esc(new Date(about.at + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}))}. Film data from TMDB, streaming data from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
   }
 };

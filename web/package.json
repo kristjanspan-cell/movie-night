@@ -1,0 +1,14 @@
+{
+  "name": "movie-night",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
+  },
+  "scripts": {
+    "backup": "vercel env run -e production -- node backup.mjs"
+  }
+}

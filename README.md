@@ -2,7 +2,7 @@
 
 Helps two people pick a film or series to watch together. It learns what each of you likes, and suggests titles on your streaming services that suit you **both**, not just titles that are good on average.
 
-Made for one phone that you pass between you.
+Runs as a private web app behind a shared code. Both phones share one list; for swiping and secret ratings you pass one phone between you. Other couples can join by invite and get their own code and their own list.
 
 ## What it does
 
@@ -42,7 +42,37 @@ python3 tests/serve.py
 
 Then open http://localhost:8793. This copy keeps ratings only until you reload the page.
 
-**To keep your ratings,** the page has to run as a private Claude artifact with the `db` capability, which is where it saves them. Publish the contents of `site/` as the artifact's files. To use other storage, replace the `claude.use('db')` part at the end of `site/app.js`.
+## Put it online with Vercel
+
+The free plan is enough for a few couples. You need Node 24 or newer and a Vercel account. From the `web` folder:
+
+```bash
+npm install
+npx vercel login
+npx vercel link
+npx vercel blob create-store movie-night-ratings --access private --yes --environment production
+npx vercel env add APP_CODE production --sensitive
+openssl rand -base64 48 | npx vercel env add APP_SECRET production --sensitive
+python3 ../build_web.py
+npx vercel deploy --prod
+```
+
+- `APP_CODE` is your own shared code, at least 12 characters. Changing it signs your phones out.
+- `APP_SECRET` makes invites and the other couples' codes work. Leave it out if you don't want invites. Don't change it later: every couple would lose access.
+- After changing either one, deploy again.
+- The invite link is in the app, under Us, for the owners only.
+
+For later updates, put the address in `cache/site.json` as `{"url": "https://your-address.vercel.app"}` and run `.venv/bin/python refresh.py --web`. It backs up the ratings to your computer, fetches new titles, checks them, deploys, and checks that the site is still locked.
+
+### How it is protected
+
+- `web/middleware.js` runs before every file, so without a valid cookie nothing is served except the code page and icons.
+- Each couple's ratings are one file in a private Blob store. Which file is read comes from the signed cookie, never from the request.
+- A couple's code is four words. The last one is computed from the other three, so nearly all guesses are refused without touching the storage.
+- Every save names the version it was based on, so two phones saving at once both keep their changes.
+- The owner of the Vercel project can read everyone's ratings. Tell the couples you invite.
+
+It can also run as a private Claude artifact with the `db` capability: publish the contents of `site/` as its files.
 
 ## Files
 
@@ -51,9 +81,11 @@ Then open http://localhost:8793. This copy keeps ratings only until you reload t
 | `site/` | The page: `app.js` (screens), `score.js` (scoring), `style.css`, `index.html` |
 | `fetch.py` | Gets titles, streaming services and details from TMDB |
 | `pack.py` | Turns them into the page's data files and poster sheets |
-| `refresh.py` | Does both, checks the result and lists which files changed |
+| `build_web.py` | Puts `site/` and `web/static/` together for Vercel |
+| `web/` | The Vercel part: the lock, codes, saving and syncing |
+| `refresh.py` | The regular update: fetch, pack, check and deploy |
 | `check_coverage.py` | Shows how well TMDB covers streaming in a country |
-| `tests/` | Scoring test (`node tests/scoring.js`, needs the fetched titles), local test copy and a click-through test |
+| `tests/` | `web.mjs` (lock and saving), `couples.mjs` (invites, couples kept apart), `scoring.js`, two local test copies and a click-through test. They need the fetched titles |
 
 ## Credits
 
